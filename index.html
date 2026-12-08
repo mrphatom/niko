@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NIKO — Interactive Spatial Journey</title>
+  <meta name="description" content="Niko is a journey-focused interactive web experience powered by custom WebGL shaders, GSAP ScrollTrigger choreography, and Lenis inertia." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./vendor/lenis.css" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.js",
+        "lenis": "./vendor/lenis.mjs"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Custom Precision Reticle (Desktop) -->
+  <div id="cursor-reticle" aria-hidden="true">
+    <span class="reticle-ring"></span>
+    <span class="reticle-label">EXPLORE</span>
+  </div>
+
+  <!-- Fixed Full-Viewport WebGL Stage -->
+  <canvas id="webgl-canvas" aria-hidden="true"></canvas>
+
+  <!-- Floating Navigation Chrome -->
+  <header class="topbar" id="topbar">
+    <div class="topbar-inner">
+      <a href="#arrival" class="brand" data-magnetic>
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-name">NIKO</span>
+        <span class="brand-tag">SYS.04</span>
+      </a>
+
+      <nav class="nav-pills" aria-label="Journey chapters">
+        <a href="#arrival" class="nav-link is-active" data-chapter="0">01 Arrival</a>
+        <a href="#journey" class="nav-link" data-chapter="1">02 Journey</a>
+        <a href="#sandbox" class="nav-link" data-chapter="2">03 Sandbox</a>
+        <a href="#viewfinder" class="nav-link" data-chapter="3">04 Viewfinder</a>
+      </nav>
+
+      <div class="topbar-actions">
+        <div class="progress-pill" aria-label="Journey scroll progress">
+          <span class="progress-dot"></span>
+          <span id="scroll-pct">00%</span>
+        </div>
+        <a href="#finale" class="cta-pill" data-magnetic>
+          <span>Begin</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M7 17L17 7M17 7H8M17 7V16"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Side Waypoint Rail (User-View Orientation) -->
+  <aside class="waypoint-rail" aria-label="Chapter progress">
+    <button class="waypoint-item is-active" data-target="#arrival" aria-label="Chapter 1: Arrival">
+      <span class="wp-idx">01</span>
+      <span class="wp-bar"></span>
+    </button>
+    <button class="waypoint-item" data-target="#journey" aria-label="Chapter 2: Journey">
+      <span class="wp-idx">02</span>
+      <span class="wp-bar"></span>
+    </button>
+    <button class="waypoint-item" data-target="#sandbox" aria-label="Chapter 3: Sandbox">
+      <span class="wp-idx">03</span>
+      <span class="wp-bar"></span>
+    </button>
+    <button class="waypoint-item" data-target="#viewfinder" aria-label="Chapter 4: Viewfinder">
+      <span class="wp-idx">04</span>
+      <span class="wp-bar"></span>
+    </button>
+    <button class="waypoint-item" data-target="#finale" aria-label="Chapter 5: Finale">
+      <span class="wp-idx">05</span>
+      <span class="wp-bar"></span>
+    </button>
+  </aside>
+
+  <main id="smooth-wrapper">
+    <!-- CHAPTER 01: ARRIVAL / HERO -->
+    <section id="arrival" class="section hero-section" data-theme="light">
+      <div class="hero-grid">
+        <div class="hero-meta-row">
+          <span class="mono-tag">USER-VIEW ORIENTED / 60FPS WEBGL</span>
+          <span class="mono-tag" id="telemetry-coords">X: 0.00 · Y: 0.00 · VEL: 0.00</span>
+        </div>
+
+        <div class="hero-center">
+          <p class="hero-eyebrow reveal-line">
+            <span>A spatial journey built around your perspective</span>
+          </p>
+          <h1 class="hero-title">
+            <span class="line-mask"><span class="line-inner">Move through</span></span>
+            <span class="line-mask"><span class="line-inner"><em>living</em> space,</span></span>
+            <span class="line-mask"><span class="line-inner">not static pages.</span></span>
+          </h1>
+          <p class="hero-sub">
+            Niko responds to every gesture — scroll velocity bends the WebGL field,
+            pointer tilt steers the horizon, and each chapter unfolds at your pace.
+          </p>
+
+          <div class="hero-cta-group">
+            <a href="#journey" class="btn-primary" data-magnetic>
+              <span>Enter the Journey</span>
+              <span class="btn-badge" aria-hidden="true">↗</span>
+            </a>
+            <button type="button" class="btn-ghost" id="toggle-shader-hero">
+              <span>Shift Field Mode: <strong id="hero-mode-label">Silk</strong></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Interactive Live Field Controls Bar -->
+        <div class="hero-dock">
+          <div class="dock-group" role="group" aria-label="WebGL Field Mode">
+            <span class="dock-label">FIELD</span>
+            <button class="dock-btn is-active" data-shader-mode="0">Silk</button>
+            <button class="dock-btn" data-shader-mode="1">Prism</button>
+            <button class="dock-btn" data-shader-mode="2">Terrain</button>
+          </div>
+          <div class="dock-divider" aria-hidden="true"></div>
+          <div class="dock-hint">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            <span>Move cursor or scroll to sculpt</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 02: THE JOURNEY (PINNED / SCROLL-CHOREOGRAPHED WAYPOINTS) -->
+    <section id="journey" class="section journey-section" data-theme="light">
+      <div class="container">
+        <div class="section-head">
+          <span class="mono-tag">02 / THE JOURNEY</span>
+          <h2 class="section-title">
+            Four acts of <em>perception</em>,<br />choreographed in real time.
+          </h2>
+        </div>
+
+        <div class="journey-stage">
+          <div class="journey-cards">
+            <article class="journey-card is-active" data-step="0">
+              <div class="card-top">
+                <span class="card-num">ACT 01</span>
+                <span class="card-badge">ORIENTATION</span>
+              </div>
+              <div class="card-visual">
+                <svg viewBox="0 0 320 180" class="procedural-art" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stop-color="#2563EB" stop-opacity="0.22"/>
+                      <stop offset="100%" stop-color="#000000" stop-opacity="0.04"/>
+                    </linearGradient>
+                  </defs>
+                  <rect width="320" height="180" rx="12" fill="url(#g1)"/>
+                  <circle cx="160" cy="90" r="54" fill="none" stroke="#000" stroke-width="1" stroke-dasharray="4 4"/>
+                  <circle cx="160" cy="90" r="30" fill="none" stroke="#2563EB" stroke-width="1.5"/>
+                  <circle cx="160" cy="90" r="5" fill="#2563EB"/>
+                  <line x1="30" y1="90" x2="290" y2="90" stroke="#000" stroke-opacity="0.15"/>
+                  <line x1="160" y1="16" x2="160" y2="164" stroke="#000" stroke-opacity="0.15"/>
+                </svg>
+              </div>
+              <h3>First-Person Horizon</h3>
+              <p>Instead of dumping you into a feature grid, Niko calibrates the canvas to your viewport and pointer velocity from frame one.</p>
+            </article>
+
+            <article class="journey-card" data-step="1">
+              <div class="card-top">
+                <span class="card-num">ACT 02</span>
+                <span class="card-badge">MOMENTUM</span>
+              </div>
+              <div class="card-visual">
+                <svg viewBox="0 0 320 180" class="procedural-art" aria-hidden="true">
+                  <rect width="320" height="180" rx="12" fill="#F5F5F4"/>
+                  <path d="M20 130 C 90 130, 110 40, 160 40 C 210 40, 230 130, 300 130" fill="none" stroke="#000" stroke-width="2"/>
+                  <path d="M20 145 C 90 145, 110 65, 160 65 C 210 65, 230 145, 300 145" fill="none" stroke="#2563EB" stroke-width="1.5" stroke-dasharray="3 3"/>
+                  <circle cx="160" cy="40" r="6" fill="#000"/>
+                </svg>
+              </div>
+              <h3>Lenis + GSAP Sync</h3>
+              <p>A single unified ticker drives smooth wheel inertia and ScrollTrigger scrub timelines — zero jitter, zero competing loops.</p>
+            </article>
+
+            <article class="journey-card" data-step="2">
+              <div class="card-top">
+                <span class="card-num">ACT 03</span>
+                <span class="card-badge">TACTILITY</span>
+              </div>
+              <div class="card-visual">
+                <svg viewBox="0 0 320 180" class="procedural-art" aria-hidden="true">
+                  <rect width="320" height="180" rx="12" fill="#F5F5F4"/>
+                  <rect x="70" y="34" width="180" height="112" rx="10" fill="#FFF" stroke="#000" stroke-width="1.2"/>
+                  <rect x="86" y="50" width="64" height="80" rx="6" fill="#2563EB" fill-opacity="0.12" stroke="#2563EB" stroke-width="1"/>
+                  <line x1="166" y1="62" x2="232" y2="62" stroke="#000" stroke-width="2"/>
+                  <line x1="166" y1="80" x2="218" y2="80" stroke="#000" stroke-opacity="0.35" stroke-width="2"/>
+                  <line x1="166" y1="98" x2="226" y2="98" stroke="#000" stroke-opacity="0.35" stroke-width="2"/>
+                </svg>
+              </div>
+              <h3>Interactive Artifacts</h3>
+              <p>Every surface invites touch: tilt spatial cards in 3D, scrub shaders live, and inspect the underlying wireframe telemetry.</p>
+            </article>
+
+            <article class="journey-card" data-step="3">
+              <div class="card-top">
+                <span class="card-num">ACT 04</span>
+                <span class="card-badge">ARRIVAL</span>
+              </div>
+              <div class="card-visual">
+                <svg viewBox="0 0 320 180" class="procedural-art" aria-hidden="true">
+                  <rect width="320" height="180" rx="12" fill="#0A0A0A"/>
+                  <circle cx="160" cy="90" r="46" fill="none" stroke="#FFF" stroke-opacity="0.25" stroke-width="1"/>
+                  <circle cx="160" cy="90" r="24" fill="#2563EB"/>
+                  <path d="M153 90 L158 95 L168 85" fill="none" stroke="#FFF" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <h3>Calm Resolution</h3>
+              <p>Motion settles when you arrive. The interface steps back so your next action — launching or exploring — feels effortless.</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 03: OBSIDIAN SPATIAL SANDBOX (HIGH-BUDGET INTERACTIVE LAB) -->
+    <section id="sandbox" class="section sandbox-section" data-theme="dark">
+      <div class="container">
+        <div class="sandbox-grid">
+          <div class="sandbox-copy">
+            <span class="mono-tag mono-light">03 / SPATIAL SANDBOX</span>
+            <h2 class="section-title title-light">
+              Sculpt the <em>shader</em>.<br />Feel the physics.
+            </h2>
+            <p class="sandbox-desc">
+              Adjust Niko's live GLSL uniforms directly from your viewport. Every slider and preset mutates the Three.js scene behind this chapter in real time.
+            </p>
+
+            <div class="control-panel">
+              <div class="control-row">
+                <div class="control-head">
+                  <label for="ctrl-turbulence">Curl Turbulence</label>
+                  <span class="mono-val" id="val-turbulence">1.20</span>
+                </div>
+                <input id="ctrl-turbulence" type="range" min="0.2" max="3.0" step="0.05" value="1.20" />
+              </div>
+
+              <div class="control-row">
+                <div class="control-head">
+                  <label for="ctrl-speed">Orbital Drift Speed</label>
+                  <span class="mono-val" id="val-speed">1.00</span>
+                </div>
+                <input id="ctrl-speed" type="range" min="0.1" max="2.5" step="0.05" value="1.00" />
+              </div>
+
+              <div class="control-row">
+                <div class="control-head">
+                  <label for="ctrl-dispersion">Chromatic Dispersion</label>
+                  <span class="mono-val" id="val-dispersion">0.45</span>
+                </div>
+                <input id="ctrl-dispersion" type="range" min="0.0" max="1.0" step="0.05" value="0.45" />
+              </div>
+
+              <div class="preset-row">
+                <button class="preset-chip is-active" data-preset="silk">Liquid Silk</button>
+                <button class="preset-chip" data-preset="prism">Chromatic Prism</button>
+                <button class="preset-chip" data-preset="terrain">Wireframe Terrain</button>
+                <button class="preset-chip" data-preset="reset">Reset</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive 3D Tilt Artifact Cards -->
+          <div class="artifact-deck">
+            <div class="tilt-card" data-tilt>
+              <div class="tilt-card-inner">
+                <span class="mono-tag mono-light">SHADER PASS 01</span>
+                <h3>Refractive Fluid Mesh</h3>
+                <p>Vertex displacement driven by 3D simplex curl noise and pointer-velocity impulses.</p>
+                <div class="tilt-footer">
+                  <span>GLSL 300 es</span>
+                  <span class="status-ok">ACTIVE</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="tilt-card" data-tilt>
+              <div class="tilt-card-inner">
+                <span class="mono-tag mono-light">SHADER PASS 02</span>
+                <h3>2,400 Orbital Nodes</h3>
+                <p>Instanced point cloud synchronized to scroll depth and harmonic orbital drift.</p>
+                <div class="tilt-footer">
+                  <span>60 FPS LOCK</span>
+                  <span class="status-ok">SYNCED</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 04: USER VIEWFINDER (DRAGGABLE PERSPECTIVE COMPARATOR) -->
+    <section id="viewfinder" class="section viewfinder-section" data-theme="light">
+      <div class="container">
+        <div class="section-head">
+          <span class="mono-tag">04 / USER VIEWFINDER</span>
+          <h2 class="section-title">
+            Drag to compare <em>surface</em><br />and underlying telemetry.
+          </h2>
+        </div>
+
+        <div class="comparator" id="comparator" aria-label="Interactive surface vs wireframe comparator">
+          <!-- Layer A: Rendered Spatial Surface -->
+          <div class="comp-layer comp-surface">
+            <div class="comp-content">
+              <span class="comp-badge">SURFACE LAYER · RENDERED</span>
+              <h3>Atmospheric Clarity</h3>
+              <p>Soft specular highlights, balanced OKLCH contrast, and calm typographic hierarchy.</p>
+              <div class="comp-metrics">
+                <div><strong>21:1</strong><span>Ink Contrast</span></div>
+                <div><strong>16.6ms</strong><span>Frame Budget</span></div>
+                <div><strong>0px</strong><span>Layout Shift</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Layer B: Wireframe Telemetry (Clipped by slider) -->
+          <div class="comp-layer comp-wireframe" id="comp-wireframe">
+            <div class="comp-content">
+              <span class="comp-badge badge-mono">TELEMETRY LAYER · STRUCTURAL</span>
+              <h3>Precision Grid &amp; Nodes</h3>
+              <p>4px spatial rhythm, IntersectionObserver-gated WebGL, and unified Lenis + GSAP ticker.</p>
+              <div class="comp-metrics">
+                <div><strong>0.10</strong><span>Lenis Lerp</span></div>
+                <div><strong>2,400</strong><span>WebGL Nodes</span></div>
+                <div><strong>AA+</strong><span>WCAG Audit</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Draggable Handle -->
+          <div class="comp-handle" id="comp-handle" role="slider" aria-label="Viewfinder split position" aria-valuemin="5" aria-valuemax="95" aria-valuenow="50" tabindex="0">
+            <div class="comp-line"></div>
+            <div class="comp-knob">
+              <span>↔</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 05: FINALE -->
+    <footer id="finale" class="section finale-section" data-theme="dark">
+      <div class="container finale-inner">
+        <span class="mono-tag mono-light">05 / READY FOR LAUNCH</span>
+        <h2 class="finale-title">
+          Let's build something<br /><em>unforgettable</em> with Niko.
+        </h2>
+        <p class="finale-sub">
+          Crafted with custom Three.js GLSL shaders, GSAP ScrollTrigger choreography, and Lenis smooth scroll.
+        </p>
+
+        <div class="finale-actions">
+          <a href="#arrival" class="btn-primary btn-light" data-magnetic>
+            <span>Replay the Journey</span>
+            <span class="btn-badge" aria-hidden="true">↑</span>
+          </a>
+          <button type="button" class="btn-outline-light" id="copy-stack-btn">
+            <span id="copy-stack-label">Copy Tech Stack Spec</span>
+          </button>
+        </div>
+
+        <div class="finale-bottom">
+          <span>© 2026 NIKO STUDIO</span>
+          <span>WEBGL · GSAP 3.15 · LENIS 1.3 · THREE 0.187</span>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <script src="./vendor/gsap.min.js"></script>
+  <script src="./vendor/ScrollTrigger.min.js"></script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

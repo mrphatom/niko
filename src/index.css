@@ -1,0 +1,12 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Ppneuemontreal", sans-serif;
+  --font-sans: "Ppneuemontreal", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --color-bg: oklch(1 0 0); /* #FFFFFF */
+  --color-ink: oklch(0 0 0); /* #000000 */
+  --color-accent: oklch(0.5461 0.2152 262.9); /* #2563EB */
+  --color-accent-ink: oklch(1 0 0); /* #FFFFFF */
+  --radius-md: 3.6px;
+}
